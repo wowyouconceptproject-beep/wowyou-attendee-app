@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,6 +24,7 @@ class _AttendeeProfileScreenState
   final _industryController = TextEditingController();
   final _linkedinController = TextEditingController();
   final _bioController = TextEditingController();
+  final _customSkillController = TextEditingController();
 
   final AttendeeProfileService _profileService =
       AttendeeProfileService();
@@ -45,25 +47,138 @@ class _AttendeeProfileScreenState
   ];
 
   static const List<String> _skills = [
-    'Software',
-    'AI',
-    'Marketing',
-    'Finance',
-    'Design',
-    'Product',
-    'Legal',
-    'Sales',
+    // Technology
+    'Software Development',
+    'Artificial Intelligence',
+    'Data Analysis',
     'Cybersecurity',
-    'Cloud',
-    'Data',
-    'HR',
+    'Cloud Computing',
+    'IT Support',
+    'Web Development',
+    'Mobile App Development',
+    'UI/UX Design',
+    'Networking',
+    'Database Management',
+
+    // Business and Management
+    'Business Management',
+    'Entrepreneurship',
+    'Project Management',
+    'Business Development',
+    'Leadership',
+    'Strategic Planning',
+    'Operations Management',
+    'Administration',
+    'Consulting',
+    'Business Analysis',
+
+    // Creative and Media
+    'Graphic Design',
+    'Photography',
+    'Videography',
+    'Writing',
+    'Content Creation',
+    'Fashion Design',
+    'Music Production',
+    'Video Editing',
+    'Animation',
+    'Public Relations',
+    'Copywriting',
+    'Illustration',
+
+    // Marketing and Sales
+    'Digital Marketing',
+    'Social Media Management',
+    'Branding',
+    'Sales',
+    'Advertising',
+    'SEO',
+    'Email Marketing',
+    'Market Research',
+    'Customer Relations',
+    'E-commerce',
+
+    // Finance and Professional Services
+    'Accounting',
+    'Finance',
+    'Investment',
+    'Banking',
+    'Financial Planning',
+    'Legal Services',
+    'Taxation',
+    'Insurance',
+    'Auditing',
+    'Human Resources',
+
+    // Education and Research
+    'Teaching',
+    'Training',
+    'Research',
+    'Mentorship',
+    'Curriculum Development',
+    'Academic Writing',
+    'Public Speaking',
+
+    // Trades and Practical Skills
+    'Carpentry',
+    'Electrical Installation',
+    'Plumbing',
+    'Welding',
+    'Construction',
+    'Masonry',
+    'Painting',
+    'Mechanics',
+    'Catering',
+    'Baking',
+    'Cooking',
+    'Tailoring',
+    'Fashion Styling',
+    'Hairdressing',
+    'Barbering',
+    'Makeup Artistry',
+
+    // Health and Wellness
+    'Healthcare',
+    'Nursing',
+    'Medicine',
+    'Pharmacy',
+    'Fitness',
+    'Nutrition',
+    'Mental Health',
+    'Physiotherapy',
+    'Public Health',
+
+    // Agriculture and Environment
+    'Agriculture',
+    'Animal Husbandry',
+    'Agribusiness',
+    'Horticulture',
+    'Food Processing',
+    'Environmental Management',
+
+    // Hospitality and Services
+    'Hospitality',
+    'Event Planning',
+    'Travel Management',
+    'Customer Service',
+    'Logistics',
+    'Supply Chain Management',
+    'Real Estate',
+    'Property Management',
+
+    // Other transferable skills
+    'Communication',
+    'Negotiation',
+    'Problem Solving',
+    'Teamwork',
+    'Critical Thinking',
+    'Time Management',
   ];
 
   Color get _mutedText =>
       AppColors.text.withValues(alpha: 0.65);
 
-  Color get _subtleBorder =>
-      AppColors.border;
+  Color get _subtleBorder => AppColors.border;
 
   Future<void> saveProfile() async {
     if (!_formKey.currentState!.validate()) {
@@ -138,6 +253,201 @@ class _AttendeeProfileScreenState
     }
   }
 
+  // ADD A CUSTOM SKILL
+  void _addCustomSkill() {
+    final enteredSkill = _customSkillController.text.trim();
+
+    if (enteredSkill.isEmpty || loading) return;
+
+    // Use the predefined spelling when the entered skill
+    // already exists in the predefined list.
+    final predefinedMatch = _skills.where(
+      (skill) => skill.toLowerCase() == enteredSkill.toLowerCase(),
+    );
+
+    final skill = predefinedMatch.isNotEmpty
+        ? predefinedMatch.first
+        : enteredSkill;
+
+    final alreadySelected = _selectedSkills.any(
+      (item) => item.toLowerCase() == skill.toLowerCase(),
+    );
+
+    if (alreadySelected) {
+      _customSkillController.clear();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This skill has already been selected.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      return;
+    }
+
+    setState(() {
+      _selectedSkills.add(skill);
+      _customSkillController.clear();
+    });
+  }
+
+  // REMOVE A SELECTED CUSTOM SKILL
+  void _removeCustomSkill(String skill) {
+    if (loading) return;
+
+    setState(() {
+      _selectedSkills.removeWhere(
+        (item) => item.toLowerCase() == skill.toLowerCase(),
+      );
+    });
+  }
+
+  // CUSTOM SKILL INPUT
+  Widget _customSkillInput() {
+    final customSkills = _selectedSkills.where(
+      (skill) => !_skills.any(
+        (predefined) =>
+            predefined.toLowerCase() == skill.toLowerCase(),
+      ),
+    ).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+
+        const Text(
+          "Can't find your skill?",
+          style: TextStyle(
+            color: AppColors.text,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        Text(
+          'Add any professional, creative, technical, practical or '
+          'industry-specific skill.',
+          style: TextStyle(
+            color: _mutedText,
+            fontSize: 12,
+            height: 1.5,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _customSkillController,
+                enabled: !loading,
+                textCapitalization: TextCapitalization.words,
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                ),
+                onSubmitted: (_) => _addCustomSkill(),
+                decoration: InputDecoration(
+                  hintText: 'Enter your skill',
+                  hintStyle: TextStyle(
+                    color: _mutedText,
+                    fontSize: 13,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.card,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 16,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: _subtleBorder,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: _subtleBorder,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 10),
+
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: loading ? null : _addCustomSkill,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Icon(Icons.add),
+              ),
+            ),
+          ],
+        ),
+
+        if (customSkills.isNotEmpty) ...[
+          const SizedBox(height: 20),
+
+          const Text(
+            'Your added skills',
+            style: TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: customSkills.map((skill) {
+              return Chip(
+                label: Text(skill),
+                backgroundColor: AppColors.primary,
+                labelStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                ),
+                deleteIcon: const Icon(
+                  Icons.close,
+                  size: 16,
+                  color: Colors.white,
+                ),
+                onDeleted: loading
+                    ? null
+                    : () => _removeCustomSkill(skill),
+                side: BorderSide.none,
+              );
+            }).toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _sectionHeading({
     required String title,
     required String subtitle,
@@ -164,6 +474,7 @@ class _AttendeeProfileScreenState
             ),
             const SizedBox(width: 13),
           ],
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,7 +487,9 @@ class _AttendeeProfileScreenState
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 Text(
                   subtitle,
                   style: TextStyle(
@@ -217,6 +530,7 @@ class _AttendeeProfileScreenState
                   fontWeight: FontWeight.w600,
                 ),
               ),
+
               if (requiredField) ...[
                 const SizedBox(width: 4),
                 const Text(
@@ -238,7 +552,9 @@ class _AttendeeProfileScreenState
               ],
             ],
           ),
+
           const SizedBox(height: 9),
+
           TextFormField(
             controller: controller,
             maxLines: maxLines,
@@ -256,6 +572,7 @@ class _AttendeeProfileScreenState
                     if (value == null || value.trim().isEmpty) {
                       return '$label is required.';
                     }
+
                     return null;
                   }
                 : null,
@@ -332,7 +649,9 @@ class _AttendeeProfileScreenState
           subtitle: subtitle,
           icon: icon,
         ),
+
         const SizedBox(height: 2),
+
         Wrap(
           spacing: 9,
           runSpacing: 10,
@@ -409,6 +728,8 @@ class _AttendeeProfileScreenState
     _industryController.dispose();
     _linkedinController.dispose();
     _bioController.dispose();
+    _customSkillController.dispose();
+
     super.dispose();
   }
 
@@ -441,6 +762,7 @@ class _AttendeeProfileScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // INTRODUCTION
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(23),
@@ -476,7 +798,9 @@ class _AttendeeProfileScreenState
                           size: 27,
                         ),
                       ),
+
                       const SizedBox(height: 20),
+
                       const Text(
                         'Complete your profile',
                         style: TextStyle(
@@ -487,7 +811,9 @@ class _AttendeeProfileScreenState
                           letterSpacing: -0.6,
                         ),
                       ),
+
                       const SizedBox(height: 10),
+
                       Text(
                         'Introduce yourself to the WowYou community. '
                         'Help us connect you with the right people, '
@@ -498,7 +824,9 @@ class _AttendeeProfileScreenState
                           height: 1.65,
                         ),
                       ),
+
                       const SizedBox(height: 19),
+
                       Row(
                         children: [
                           const Icon(
@@ -506,7 +834,9 @@ class _AttendeeProfileScreenState
                             color: AppColors.primaryLight,
                             size: 16,
                           ),
+
                           const SizedBox(width: 8),
+
                           Expanded(
                             child: Text(
                               'A better profile means better connections.',
@@ -522,8 +852,10 @@ class _AttendeeProfileScreenState
                     ],
                   ),
                 ),
+
                 const SizedBox(height: 26),
 
+                // PROFESSIONAL DETAILS
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,6 +866,7 @@ class _AttendeeProfileScreenState
                             'Tell people what you do and where you work.',
                         icon: Icons.work_outline_rounded,
                       ),
+
                       _field(
                         controller: _professionController,
                         label: 'Profession',
@@ -541,18 +874,21 @@ class _AttendeeProfileScreenState
                         icon: Icons.badge_outlined,
                         requiredField: true,
                       ),
+
                       _field(
                         controller: _jobTitleController,
                         label: 'Job title',
                         hint: 'e.g. Senior Product Designer',
                         icon: Icons.workspace_premium_outlined,
                       ),
+
                       _field(
                         controller: _companyController,
                         label: 'Company',
                         hint: 'e.g. Your company name',
                         icon: Icons.business_outlined,
                       ),
+
                       _field(
                         controller: _industryController,
                         label: 'Industry',
@@ -566,6 +902,7 @@ class _AttendeeProfileScreenState
 
                 const SizedBox(height: 18),
 
+                // NETWORKING GOALS
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,6 +921,7 @@ class _AttendeeProfileScreenState
 
                 const SizedBox(height: 18),
 
+                // SKILLS
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,17 +929,22 @@ class _AttendeeProfileScreenState
                       _chipSection(
                         title: 'Your skills',
                         subtitle:
-                            'Choose the areas you know or work in.',
+                            'Select the skills you have across any '
+                            'industry or profession. You can also add '
+                            'your own skills.',
                         icon: Icons.psychology_outlined,
                         items: _skills,
                         selected: _selectedSkills,
                       ),
+
+                      _customSkillInput(),
                     ],
                   ),
                 ),
 
                 const SizedBox(height: 18),
 
+                // ABOUT YOU
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,6 +955,7 @@ class _AttendeeProfileScreenState
                             'Add a little more detail to your profile.',
                         icon: Icons.person_pin_outlined,
                       ),
+
                       _field(
                         controller: _linkedinController,
                         label: 'LinkedIn profile',
@@ -619,6 +963,7 @@ class _AttendeeProfileScreenState
                         icon: Icons.link_rounded,
                         keyboardType: TextInputType.url,
                       ),
+
                       _field(
                         controller: _bioController,
                         label: 'Short bio',
@@ -633,6 +978,7 @@ class _AttendeeProfileScreenState
 
                 const SizedBox(height: 26),
 
+                // SUBMIT PROFILE
                 SizedBox(
                   width: double.infinity,
                   height: 58,
@@ -667,7 +1013,9 @@ class _AttendeeProfileScreenState
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
+
                               SizedBox(width: 10),
+
                               Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 19,

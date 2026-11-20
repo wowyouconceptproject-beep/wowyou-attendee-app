@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -51,8 +52,8 @@ class _QrPassScreenState extends State<QrPassScreen>
   /*
    * Load the permanent pass.
    *
-   * The QR code uses pass.qrToken directly.
-   * NFC continues to use pass.token.
+   * QR uses pass.qrToken directly.
+   * NFC continues using pass.token.
    */
 
   Future<void> _loadSecurePass() async {
@@ -295,17 +296,37 @@ class _QrPassScreenState extends State<QrPassScreen>
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
+                  // Bright, high-contrast QR code.
                   if (canDisplayQr)
-                    QrImageView(
-                      key: ValueKey(pass.qrToken),
-                      data: pass.qrToken,
-                      size: 180,
-                      errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: QrImageView(
+                        key: ValueKey(pass.qrToken),
+                        data: pass.qrToken,
+                        size: 240,
+                        backgroundColor: Colors.white,
+                        errorCorrectionLevel:
+                            QrErrorCorrectLevel.H,
+                        eyeStyle: const QrEyeStyle(
+                          eyeShape: QrEyeShape.square,
+                          color: Color(0xFF050505),
+                        ),
+                        dataModuleStyle:
+                            const QrDataModuleStyle(
+                          dataModuleShape:
+                              QrDataModuleShape.square,
+                          color: Color(0xFF050505),
+                        ),
+                      ),
                     )
                   else
                     SizedBox(
-                      width: 180,
-                      height: 180,
+                      width: 240,
+                      height: 240,
                       child: Center(
                         child: Text(
                           pass.isCheckedIn
@@ -317,14 +338,21 @@ class _QrPassScreenState extends State<QrPassScreen>
                         ),
                       ),
                     ),
+
                   const SizedBox(height: 16),
+
                   Text(
                     pass.passNumber,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall,
                     textAlign: TextAlign.center,
                   ),
+
                   const SizedBox(height: 8),
+
                   _buildStatus(pass),
+
                   if (canDisplayQr) ...[
                     const SizedBox(height: 8),
                     const Text(
@@ -336,7 +364,9 @@ class _QrPassScreenState extends State<QrPassScreen>
               ),
             ),
           ),
+
           const SizedBox(height: 16),
+
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -347,7 +377,9 @@ class _QrPassScreenState extends State<QrPassScreen>
                     'Pass Status',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+
                   const SizedBox(height: 12),
+
                   Text(
                     pass.isCheckedIn
                         ? 'Checked in'
@@ -355,12 +387,14 @@ class _QrPassScreenState extends State<QrPassScreen>
                             ? 'Active'
                             : 'Inactive',
                   ),
+
                   if (pass.checkedInAt != null) ...[
                     const SizedBox(height: 8),
                     Text(
                       'Checked in at: ${pass.checkedInAt}',
                     ),
                   ],
+
                   if (pass.station != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -371,12 +405,15 @@ class _QrPassScreenState extends State<QrPassScreen>
               ),
             ),
           ),
+
           const SizedBox(height: 16),
+
           if (pass.nfcEnabled)
             ElevatedButton.icon(
-              onPressed: pass.isCheckedIn || !pass.isActive
-                  ? null
-                  : _writeNfc,
+              onPressed:
+                  pass.isCheckedIn || !pass.isActive
+                      ? null
+                      : _writeNfc,
               icon: const Icon(Icons.nfc),
               label: const Text('Save Pass to NFC'),
             ),

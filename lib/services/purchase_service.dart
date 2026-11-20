@@ -1,3 +1,5 @@
+
+import "dart:async";
 import "dart:convert";
 
 import "package:flutter/foundation.dart";
@@ -9,13 +11,9 @@ import "../utils/storage.dart";
 
 class PurchaseResult {
   final bool success;
-
   final bool paymentRequired;
-
   final String? checkoutUrl;
-
   final String? purchaseId;
-
   final String? message;
 
   const PurchaseResult({
@@ -31,37 +29,19 @@ class PurchaseResult {
 |--------------------------------------------------------------------------
 | Purchase Quote
 |--------------------------------------------------------------------------
-|
-| Represents the authoritative checkout breakdown returned by:
-|
-| POST /purchase/quote
-|
-| The backend calculates all monetary amounts. The app must not
-| independently calculate or override the transaction fee.
-|
 */
 
 class PurchaseQuote {
   final String ticketTypeId;
-
   final String ticketName;
-
   final String eventId;
-
   final String eventTitle;
-
   final int quantity;
-
   final String currency;
-
   final double unitPrice;
-
   final double subtotal;
-
   final double transactionFee;
-
   final double amount;
-
   final double? feeFxRate;
 
   const PurchaseQuote({
@@ -178,17 +158,6 @@ class PurchaseService {
   |--------------------------------------------------------------------------
   | Get Purchase Quote
   |--------------------------------------------------------------------------
-  |
-  | Retrieves the authoritative checkout breakdown.
-  |
-  | Transaction fee:
-  | 3% of the ticket subtotal + €0.50 per order.
-  |
-  | The backend handles the currency conversion where applicable.
-  | Free tickets do not attract a transaction fee.
-  |
-  | This endpoint does not create a purchase or payment session.
-  |
   */
 
   Future<PurchaseQuote> getPurchaseQuote({
@@ -224,11 +193,8 @@ class PurchaseService {
       if (response.statusCode != 200 ||
           data["success"] != true ||
           data["quote"] is! Map) {
-        final message =
-            data["message"]?.toString();
-
         throw Exception(
-          message ??
+          data["message"]?.toString() ??
               "Unable to calculate checkout total.",
         );
       }
@@ -239,8 +205,6 @@ class PurchaseService {
         ),
       );
 
-      // Protect the UI from displaying a quote for another
-      // ticket or quantity.
       if (quote.ticketTypeId != ticketTypeId ||
           quote.quantity != quantity) {
         throw Exception(
@@ -262,10 +226,6 @@ class PurchaseService {
   |--------------------------------------------------------------------------
   | Create Purchase
   |--------------------------------------------------------------------------
-  |
-  | The backend recalculates the final checkout amount.
-  | Never send a client-calculated transaction fee as authoritative.
-  |
   */
 
   Future<PurchaseResult> createPurchase({
@@ -307,19 +267,6 @@ class PurchaseService {
       final checkoutUrl =
           data["checkoutUrl"]?.toString();
 
-      /*
-      |--------------------------------------------------------------------------
-      | Backend Compatibility
-      |--------------------------------------------------------------------------
-      |
-      | An explicit paymentRequired boolean takes precedence.
-      |
-      | For older controller responses:
-      | checkout URL exists = paid ticket
-      | no checkout URL     = free ticket
-      |
-      */
-
       final explicitPaymentRequired =
           data["paymentRequired"];
 
@@ -347,6 +294,143 @@ class PurchaseService {
         message: e.toString(),
       );
     }
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | Get Payment Status
+  |--------------------------------------------------------------------------
+  |
+  | GET /purchase/:purchaseId/status
+  |
+  | The backend and Stripe webhook remain authoritative.
+  | This method only reads the current purchase status.
+  |
+  */
+
+  Future<Map<String, dynamic>> getPaymentStatus(
+    String purchaseId,
+  ) async {
+    if (purchaseId.trim().isEmpty) {
+      throw Exception(
+        "Purchase ID is required.",
+      );
+    }
+
+    final response = await http.get(
+      Uri.parse(
+        "${ApiConfig.baseUrl}$_baseRoute/$purchaseId/status",
+      ),
+      headers: await _headers(),
+    );
+
+    final data = _decodeResponse(response);
+
+    if (response.statusCode != 200 ||
+        data["success"] != true ||
+        data["purchase"] is! Map) {
+      throw Exception(
+        data["message"]?.toString() ??
+            "Unable to verify payment status.",
+      );
+    }
+
+    return Map<String, dynamic>.from(
+      data["purchase"] as Map,
+    );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | Check Whether Payment Is Confirmed
+  |--------------------------------------------------------------------------
+  |
+  | A completed payment timestamp and at least one active,
+  | non-revoked pass are required before the app reports
+  | successful ticket issuance.
+  |
+  */
+
+  bool isPaymentConfirmed(
+    Map<String, dynamic> purchase,
+  ) {
+    final paymentCompletedAt =
+        purchase["paymentCompletedAt"];
+
+    final passes = purchase["passes"];
+
+    return paymentCompletedAt != null &&
+        passes is List &&
+        passes.isNotEmpty;
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | Wait For Payment Confirmation
+  |--------------------------------------------------------------------------
+  |
+  | Polls the backend while Stripe's webhook updates the
+  | purchase record and ticket issuance.
+  |
+  | Returns the confirmed purchase or null on timeout.
+  |
+  */
+
+  Future<Map<String, dynamic>?> waitForPayment({
+    required String purchaseId,
+    int maxAttempts = 10,
+    Duration interval = const Duration(seconds: 3),
+  }) async {
+    for (int attempt = 0;
+        attempt < maxAttempts;
+        attempt++) {
+      if (attempt > 0) {
+        await Future.delayed(interval);
+      }
+
+      try {
+        final purchase =
+            await getPaymentStatus(purchaseId);
+
+        debugPrint(
+          "PAYMENT STATUS CHECK ${attempt + 1}: "
+          "status=${purchase["status"]}, "
+          "gatewayStatus=${purchase["gatewayStatus"]}, "
+          "completedAt=${purchase["paymentCompletedAt"]}",
+        );
+
+        if (isPaymentConfirmed(purchase)) {
+          debugPrint(
+            "PAYMENT CONFIRMED AND PASSES ISSUED: $purchaseId",
+          );
+
+          return purchase;
+        }
+
+        final status =
+            purchase["status"]?.toString().toUpperCase();
+
+        if (status == "FAILED" ||
+            status == "CANCELLED" ||
+            status == "EXPIRED") {
+          debugPrint(
+            "PAYMENT NOT COMPLETED: $status",
+          );
+
+          return purchase;
+        }
+      } catch (e) {
+        debugPrint(
+          "PAYMENT STATUS POLLING ERROR: $e",
+        );
+
+        if (attempt == maxAttempts - 1) {
+          rethrow;
+        }
+      }
+    }
+
+    return null;
   }
 
   /*

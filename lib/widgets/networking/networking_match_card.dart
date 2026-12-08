@@ -33,7 +33,9 @@ class _NetworkingMatchCardState
   Future<void> _sendConnectionRequest() async {
     if (_isSending || _requestSent) return;
 
-    setState(() => _isSending = true);
+    setState(() {
+      _isSending = true;
+    });
 
     try {
       await _service.sendRequest(
@@ -64,7 +66,9 @@ class _NetworkingMatchCardState
       );
     } finally {
       if (mounted) {
-        setState(() => _isSending = false);
+        setState(() {
+          _isSending = false;
+        });
       }
     }
   }
@@ -75,6 +79,7 @@ class _NetworkingMatchCardState
       MaterialPageRoute(
         builder: (_) => AttendeeDetailsScreen(
           attendee: match,
+          eventId: widget.eventId,
         ),
       ),
     );
@@ -116,9 +121,7 @@ class _NetworkingMatchCardState
                         )
                       : null,
                 ),
-
                 const SizedBox(width: 16),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +134,6 @@ class _NetworkingMatchCardState
                           fontSize: 20,
                         ),
                       ),
-
                       if (match.profession != null &&
                           match.profession!.isNotEmpty)
                         Padding(
@@ -143,7 +145,6 @@ class _NetworkingMatchCardState
                             ),
                           ),
                         ),
-
                       if (match.company != null &&
                           match.company!.isNotEmpty)
                         Padding(
@@ -197,7 +198,6 @@ class _NetworkingMatchCardState
             if (match.explanation != null &&
                 match.explanation!.isNotEmpty) ...[
               const SizedBox(height: 20),
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
@@ -226,9 +226,7 @@ class _NetworkingMatchCardState
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 12),
-
                     Text(
                       match.explanation!,
                       style: const TextStyle(
@@ -244,7 +242,6 @@ class _NetworkingMatchCardState
             // MATCH REASONS
             if (match.reasons.isNotEmpty) ...[
               const SizedBox(height: 20),
-
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -272,10 +269,9 @@ class _NetworkingMatchCardState
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed:
-                    _isSending || _requestSent
-                        ? null
-                        : _sendConnectionRequest,
+                onPressed: _isSending || _requestSent
+                    ? null
+                    : _sendConnectionRequest,
                 icon: _isSending
                     ? const SizedBox(
                         width: 18,
@@ -336,4 +332,3 @@ class _NetworkingMatchCardState
     );
   }
 }
-

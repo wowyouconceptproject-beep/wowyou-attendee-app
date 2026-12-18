@@ -3,7 +3,7 @@ name: wowyou_event
 description: WowYou Attendee Experience
 publish_to: "none"
 
-version: 1.0.0+1
+version: version: 1.0.1+2
 
 environment:
   sdk: ^3.8.1
